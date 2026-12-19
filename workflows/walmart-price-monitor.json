@@ -1,0 +1,367 @@
+{
+  "name": "Watch Walmart prices, stock and seller changes with Slack and Google Sheets",
+  "nodes": [
+    {
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        -360
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 520,
+        "content": "## Daily Walmart price and stock watch\n\nRuns the [Walmart Scraper](https://apify.com/benthepythondev/walmart-scraper) Actor on a schedule, normalizes each returned product, applies local filters, compares the rows with the previous snapshot, and sends price drops, price increases, back-in-stock, out-of-stock, seller changes, new products and removals to Slack plus Google Sheets rows.\n\n**Who it is for:** ecommerce and pricing teams, dropshippers, resellers, brand and category managers, deal newsletters and analysts tracking walmart.com products.\n\n**How it works:** set searches, category links or product links and local filters below, attach an Apify token, run once to seed the snapshot, then activate the schedule. The snapshot lives in n8n workflow static data under `walmartPriceSeen`, so no database is needed.\n\n**Requirements:** an Apify API token and the Header Auth credential named `Authorization: Bearer YOUR_APIFY_TOKEN`. Replace the Slack webhook and Google Sheet placeholders before activating.\n\n**Coverage:** the Actor reads walmart.com (US) search, category and product pages at Walmart's default location. On 19 December 2026 the Store page listed the Actor from $0.85 per 1,000 products: on the Free plan, $0.001 per product row, $0.003 more per full product record and $0.00005 per run start. Prices, stock and sellers are a snapshot at run time and vary by Walmart location. Data is from Walmart.com and is processed and modified by this workflow."
+      }
+    },
+    {
+      "name": "Configure watch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -140,
+        -320
+      ],
+      "parameters": {
+        "width": 460,
+        "height": 410,
+        "content": "### 1. Configure watch\nEdit **Set watch settings**. `searchTerms`, `categoryUrls` and `productUrls` accept comma or newline separated values; leave all three empty to search `air fryer`. `sort` accepts relevance, price-low, price-high, best-seller, rating or newest. `minPrice` and `maxPrice` are integers in USD with 0 meaning no bound. `maxItemsPerSearch` accepts 1 to 1000 per search or category (Walmart shows at most 25 pages, about 1,000 products). `includeDetails` adds model, UPC, images, description, specifications and the first ten reviews ($0.003 per product on Free). `minDropPercent` hides price drops smaller than that percent while still updating the snapshot. `onlyWalmartSold` keeps only seller Walmart.com; `excludeSponsored` drops sponsored placements. `keywordFilter` and `excludeKeyword` match name, brand, seller, type, query, UPC and model locally. `snapshotDays` prunes products not seen for that many days (0 keeps them). Local filters run after the Actor saves rows, so they do not lower the event charge."
+      }
+    },
+    {
+      "name": "Daily schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -440,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Set watch settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -180,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "wm00000001",
+              "name": "searchTerms",
+              "value": "air fryer",
+              "type": "string"
+            },
+            {
+              "id": "wm00000002",
+              "name": "categoryUrls",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "wm00000003",
+              "name": "productUrls",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "wm00000004",
+              "name": "sort",
+              "value": "relevance",
+              "type": "string"
+            },
+            {
+              "id": "wm00000005",
+              "name": "minPrice",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "wm00000006",
+              "name": "maxPrice",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "wm00000007",
+              "name": "maxItemsPerSearch",
+              "value": 25,
+              "type": "number"
+            },
+            {
+              "id": "wm00000008",
+              "name": "includeDetails",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "wm00000009",
+              "name": "minDropPercent",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "wm00000010",
+              "name": "onlyWalmartSold",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "wm00000011",
+              "name": "excludeSponsored",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "wm00000012",
+              "name": "keywordFilter",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "wm00000013",
+              "name": "excludeKeyword",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "wm00000014",
+              "name": "snapshotDays",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "wm00000015",
+              "name": "slackWebhookUrl",
+              "value": "https://hooks.slack.com/services/REPLACE/WITH/YOUR/WEBHOOK",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Authorize Apify",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        -320
+      ],
+      "parameters": {
+        "width": 360,
+        "height": 200,
+        "content": "### 2. Authorize Apify\nCreate an **HTTP Request** credential of type **Header Auth** with header name `Authorization` and value `Bearer YOUR_APIFY_TOKEN`. Select it on **Run Walmart Scraper**. Never paste a token into the JSON export."
+      }
+    },
+    {
+      "name": "Run Walmart Scraper",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        80,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/benthepythondev~walmart-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify((function (s) {\n  var clean = function (value) {\n    if (value === null || value === undefined) return '';\n    return String(value).replace(/\\u00a0/g, ' ').replace(/\\s+/g, ' ').trim();\n  };\n  var splitList = function (value, label, limit, itemLimit) {\n    var parts = Array.isArray(value)\n      ? value.map(clean)\n      : String(value === null || value === undefined ? '' : value).split(/[,;\\n]+/).map(function (part) { return part.trim(); });\n    var out = [];\n    for (var i = 0; i < parts.length; i++) {\n      var text = clean(parts[i]);\n      if (!text) continue;\n      if (text.length > itemLimit) throw new Error('each ' + label + ' entry must be ' + itemLimit + ' characters or fewer');\n      var lower = text.toLowerCase();\n      if (!out.some(function (item) { return item.toLowerCase() === lower; })) out.push(text);\n    }\n    if (out.length > limit) throw new Error(label + ' accepts at most ' + limit + ' entries per run');\n    return out;\n  };\n  var toInt = function (value, label, low, high, fallback) {\n    if (value === null || value === undefined || value === '') return fallback;\n    if (typeof value === 'boolean') throw new Error(label + ' must be an integer between ' + low + ' and ' + high);\n    var number = Number(value);\n    if (!isFinite(number) || Math.floor(number) !== number) throw new Error(label + ' must be an integer between ' + low + ' and ' + high);\n    if (number < low || number > high) throw new Error(label + ' must be between ' + low + ' and ' + high);\n    return number;\n  };\n  var toBool = function (value, label, fallback) {\n    if (value === null || value === undefined || value === '') return fallback;\n    if (typeof value === 'boolean') return value;\n    var text = clean(value).toLowerCase();\n    if (text === 'true' || text === '1' || text === 'yes' || text === 'on') return true;\n    if (text === 'false' || text === '0' || text === 'no' || text === 'off') return false;\n    throw new Error(label + ' must be true or false');\n  };\n  var terms = splitList(s.searchTerms, 'searchTerms', 10, 100);\n  var categories = splitList(s.categoryUrls, 'categoryUrls', 10, 500);\n  var products = splitList(s.productUrls, 'productUrls', 50, 500);\n  if (!terms.length && !categories.length && !products.length) terms = ['air fryer'];\n  var sorts = ['relevance', 'price-low', 'price-high', 'best-seller', 'rating', 'newest'];\n  var sort = clean(s.sort).toLowerCase() || 'relevance';\n  if (sorts.indexOf(sort) < 0) throw new Error('sort must be ' + sorts.join(', '));\n  var maxItems = toInt(s.maxItemsPerSearch, 'maxItemsPerSearch', 1, 1000, 25);\n  var minPrice = toInt(s.minPrice, 'minPrice', 0, 1000000, 0);\n  var maxPrice = toInt(s.maxPrice, 'maxPrice', 0, 1000000, 0);\n  if (minPrice && maxPrice && minPrice > maxPrice) throw new Error('minPrice cannot be greater than maxPrice');\n  var details = toBool(s.includeDetails, 'includeDetails', false);\n  var payload = {};\n  if (terms.length) payload.searchTerms = terms;\n  if (categories.length) payload.categoryUrls = categories;\n  if (products.length) payload.productUrls = products;\n  payload.sort = sort;\n  if (minPrice) payload.minPrice = minPrice;\n  if (maxPrice) payload.maxPrice = maxPrice;\n  payload.maxItemsPerSearch = maxItems;\n  payload.includeDetails = details;\n  return payload;\n})($json)) }}",
+        "options": {
+          "timeout": 300000
+        }
+      }
+    },
+    {
+      "name": "Detect product changes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        420,
+        -320
+      ],
+      "parameters": {
+        "width": 460,
+        "height": 300,
+        "content": "### 3. Detect price and stock changes\nThe Code node removes the Actor `no_results` marker, normalizes each product, applies the local filters, keeps a snapshot under `walmartPriceSeen`, detects `price_drop`, `back_in_stock`, `out_of_stock`, `new`, `price_up`, `seller_changed`, `updated` and `removed` rows, sorts them and builds the digest. A search or category source that returns `maxItemsPerSearch` rows is treated as capped, so missing products are never reported as removed on capped runs. If nothing changed the Code node returns no items, so Slack and Sheets are skipped. Every digest attributes Walmart.com, shows the processed timestamp and states that prices, stock and sellers are a run-time snapshot."
+      }
+    },
+    {
+      "name": "Compare price snapshot",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        380,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const settings = $('Set watch settings').first().json;\nconst input = $input.all().map((item) => item.json);\nconst clean = (value) => value === null || value === undefined ? '' : String(value).replace(/\\u00a0/g, ' ').replace(/\\s+/g, ' ').trim();\nconst cleanValue = (value) => {\n  if (value === null || value === undefined) return '';\n  if (typeof value === 'boolean') return value ? 'true' : 'false';\n  if (Array.isArray(value)) return value.map(clean).filter(Boolean).join(', ');\n  return clean(value);\n};\nconst splitList = (value, label, limit, itemLimit) => {\n  const parts = Array.isArray(value)\n    ? value.map(clean)\n    : String(value === null || value === undefined ? '' : value).split(/[,;\\n]+/).map((part) => part.trim());\n  const out = [];\n  for (const part of parts) {\n    const text = clean(part);\n    if (!text) continue;\n    if (text.length > itemLimit) throw new Error('each ' + label + ' entry must be ' + itemLimit + ' characters or fewer');\n    const lower = text.toLowerCase();\n    if (!out.some((item) => item.toLowerCase() === lower)) out.push(text);\n  }\n  if (out.length > limit) throw new Error(label + ' accepts at most ' + limit + ' entries per run');\n  return out;\n};\nconst toInt = (value, label, low, high, fallback) => {\n  if (value === null || value === undefined || value === '') return fallback;\n  if (typeof value === 'boolean') throw new Error(label + ' must be an integer between ' + low + ' and ' + high);\n  const number = Number(value);\n  if (!Number.isFinite(number) || Math.trunc(number) !== number) throw new Error(label + ' must be an integer between ' + low + ' and ' + high);\n  if (number < low || number > high) throw new Error(label + ' must be between ' + low + ' and ' + high);\n  return number;\n};\nconst toNumber = (value, label, low, high, fallback) => {\n  if (value === null || value === undefined || value === '') return fallback;\n  if (typeof value === 'boolean') throw new Error(label + ' must be a number between ' + low + ' and ' + high);\n  const number = Number(value);\n  if (!Number.isFinite(number)) throw new Error(label + ' must be a number between ' + low + ' and ' + high);\n  if (number < low || number > high) throw new Error(label + ' must be between ' + low + ' and ' + high);\n  return number;\n};\nconst toBool = (value, label, fallback) => {\n  if (value === null || value === undefined || value === '') return fallback;\n  if (typeof value === 'boolean') return value;\n  const text = clean(value).toLowerCase();\n  if (text === 'true' || text === '1' || text === 'yes' || text === 'on') return true;\n  if (text === 'false' || text === '0' || text === 'no' || text === 'off') return false;\n  throw new Error(label + ' must be true or false');\n};\nconst numOrNull = (value) => {\n  if (value === null || value === undefined || typeof value === 'boolean') return null;\n  const text = String(value).trim();\n  if (!text) return null;\n  const number = Number(text);\n  return Number.isFinite(number) ? number : null;\n};\nconst moneyOf = (value) => {\n  const number = numOrNull(value);\n  if (number === null) return null;\n  const rounded = Math.round(number * 100) / 100;\n  return rounded;\n};\nconst intOrNull = (value) => {\n  const number = numOrNull(value);\n  return number === null ? null : Math.trunc(number);\n};\nconst stockStateOf = (availability) => {\n  const token = clean(availability).toUpperCase().replace(/[\\s-]+/g, '_');\n  if (!token) return 'unknown';\n  if (token.includes('OUT_OF_STOCK') || token.includes('UNAVAILABLE') || token.includes('NOT_AVAILABLE') || token.includes('SOLD_OUT')) return 'out_of_stock';\n  if (token.includes('IN_STOCK') || token === 'AVAILABLE' || token === 'INSTOCK') return 'in_stock';\n  return 'unknown';\n};\nconst normUrl = (value) => clean(value).toLowerCase().split(/[?#]/)[0].replace(/\\/+$/, '');\nconst cmpText = (left, right) => left < right ? -1 : (left > right ? 1 : 0);\n\nconst terms = splitList(settings.searchTerms, 'searchTerms', 10, 100);\nconst categories = splitList(settings.categoryUrls, 'categoryUrls', 10, 500);\nconst products = splitList(settings.productUrls, 'productUrls', 50, 500);\nif (!terms.length && !categories.length && !products.length) terms.push('air fryer');\nconst SORTS = ['relevance', 'price-low', 'price-high', 'best-seller', 'rating', 'newest'];\nconst sort = clean(settings.sort).toLowerCase() || 'relevance';\nif (!SORTS.includes(sort)) throw new Error('sort must be ' + SORTS.join(', '));\nconst maxItems = toInt(settings.maxItemsPerSearch, 'maxItemsPerSearch', 1, 1000, 25);\nconst minPrice = toInt(settings.minPrice, 'minPrice', 0, 1000000, 0);\nconst maxPrice = toInt(settings.maxPrice, 'maxPrice', 0, 1000000, 0);\nif (minPrice && maxPrice && minPrice > maxPrice) throw new Error('minPrice cannot be greater than maxPrice');\nconst includeDetails = toBool(settings.includeDetails, 'includeDetails', false);\nconst minDropPercent = toNumber(settings.minDropPercent, 'minDropPercent', 0, 100, 0);\nconst onlyWalmartSold = toBool(settings.onlyWalmartSold, 'onlyWalmartSold', false);\nconst excludeSponsored = toBool(settings.excludeSponsored, 'excludeSponsored', false);\nconst keywordFilters = splitList(settings.keywordFilter, 'keywordFilter', 20, 80);\nconst excludeFilters = splitList(settings.excludeKeyword, 'excludeKeyword', 20, 80);\nconst snapshotDays = toInt(settings.snapshotDays, 'snapshotDays', 0, 3650, 30);\n\nconst termsKey = Array.from(new Set(terms.map((item) => item.toLowerCase()))).sort();\nconst catKey = Array.from(new Set(categories.map(normUrl).filter(Boolean))).sort();\nconst prodKey = Array.from(new Set(products.map((item) => clean(item).toLowerCase()).filter(Boolean))).sort();\nconst kwKey = Array.from(new Set(keywordFilters.map((item) => item.toLowerCase()))).sort();\nconst exKey = Array.from(new Set(excludeFilters.map((item) => item.toLowerCase()))).sort();\nconst keyNumber = (value) => {\n  const number = numOrNull(value);\n  if (number === null) return '0';\n  return Math.trunc(number) === number ? String(Math.trunc(number)) : String(number);\n};\nconst watchKey = `terms:${termsKey.join(',')}|cat:${catKey.join(',')}|prod:${prodKey.join(',')}|sort:${sort}|limit:${maxItems}|min:${minPrice}|max:${maxPrice}|details:${String(Boolean(includeDetails))}|onlywm:${String(Boolean(onlyWalmartSold))}|nosponsor:${String(Boolean(excludeSponsored))}|drop:${keyNumber(minDropPercent)}|days:${snapshotDays}|kw:${kwKey.join(',')}|ex:${exKey.join(',')}`;\nconst scrapedAt = new Date().toISOString();\n\nconst rows = [];\nfor (const entry of input) {\n  if (Array.isArray(entry)) {\n    for (const row of entry) rows.push(row);\n  } else if (entry && Array.isArray(entry.items)) {\n    for (const row of entry.items) rows.push(row);\n  } else if (entry && Array.isArray(entry.data)) {\n    for (const row of entry.data) rows.push(row);\n  } else if (entry && typeof entry === 'object') {\n    rows.push(entry);\n  }\n}\nconst validRaw = rows.filter((raw) => raw && typeof raw === 'object' && raw.status !== 'no_results' && clean(raw.usItemId));\nconst rawCount = validRaw.length;\nconst rawIds = new Set();\nconst allProducts = [];\nconst seenRaw = new Set();\nfor (const raw of validRaw) {\n  const itemId = clean(raw.usItemId);\n  rawIds.add(itemId);\n  if (seenRaw.has(itemId)) continue;\n  seenRaw.add(itemId);\n  const details = raw.details && typeof raw.details === 'object' && !Array.isArray(raw.details) ? raw.details : {};\n  const availability = clean(raw.availability);\n  const stockState = stockStateOf(availability);\n  const inStock = stockState === 'in_stock' ? true : (stockState === 'out_of_stock' ? false : null);\n  allProducts.push({\n    item_id: itemId,\n    item_url: clean(raw.url) || ('https://www.walmart.com/ip/' + itemId),\n    name: clean(raw.name),\n    brand: clean(raw.brand) || clean(details.brand),\n    price: moneyOf(raw.price),\n    was_price: moneyOf(raw.wasPrice),\n    unit_price: clean(raw.unitPrice),\n    price_range: clean(raw.priceRange),\n    average_rating: numOrNull(raw.averageRating),\n    review_count: intOrNull(raw.numberOfReviews),\n    availability,\n    stock_state: stockState,\n    in_stock: inStock,\n    seller_name: clean(raw.sellerName),\n    seller_id: clean(raw.sellerId),\n    product_type: clean(raw.productType),\n    image: clean(raw.image),\n    is_sponsored: Boolean(raw.isSponsored),\n    upc: clean(raw.upc) || clean(details.upc),\n    model: clean(raw.model) || clean(details.model),\n    position: intOrNull(raw.position),\n    query: clean(raw.searchTerm) || clean(raw.categoryUrl),\n    total_results: intOrNull(raw.totalResults),\n    source: 'walmart.com',\n    scraped_at: clean(scrapedAt) || clean(raw.scrapedAt),\n    watch_key: watchKey,\n  });\n}\nallProducts.sort((a, b) => cmpText(a.name.toLowerCase(), b.name.toLowerCase()) || cmpText(a.item_id, b.item_id));\n\nconst haystackOf = (row) => [\n  row.item_id, row.name, row.brand, row.seller_name, row.product_type, row.query,\n  row.upc, row.model, row.availability,\n].map(clean).join(' ').toLowerCase();\nconst matchesFilters = (row) => {\n  const haystack = haystackOf(row);\n  if (keywordFilters.length && !keywordFilters.some((token) => haystack.includes(token.toLowerCase()))) return false;\n  if (excludeFilters.length && excludeFilters.some((token) => haystack.includes(token.toLowerCase()))) return false;\n  if (onlyWalmartSold && clean(row.seller_name).toLowerCase() !== 'walmart.com') return false;\n  if (excludeSponsored && row.is_sponsored) return false;\n  return true;\n};\nconst candidates = allProducts.filter(matchesFilters);\n\nconst termSet = new Set(terms.map((item) => item.toLowerCase()));\nconst catSet = new Set(categories.map(normUrl).filter(Boolean));\nlet capped = false;\nif (termSet.size || catSet.size) {\n  const counts = {};\n  for (const raw of validRaw) {\n    const term = clean(raw.searchTerm).toLowerCase();\n    const cat = normUrl(raw.categoryUrl);\n    let sourceKey = '';\n    if (term && termSet.has(term)) sourceKey = 't:' + term;\n    else if (cat && catSet.has(cat)) sourceKey = 'c:' + cat;\n    if (sourceKey) counts[sourceKey] = (counts[sourceKey] || 0) + 1;\n  }\n  for (const term of termSet) if ((counts['t:' + term] || 0) >= maxItems) capped = true;\n  if (!capped) for (const cat of catSet) if ((counts['c:' + cat] || 0) >= maxItems) capped = true;\n}\nconst complete = rawCount > 0 && !capped;\n\nconst SNAPSHOT_FIELDS = [\n  'item_id', 'item_url', 'name', 'brand', 'price', 'was_price', 'unit_price', 'price_range',\n  'average_rating', 'review_count', 'availability', 'stock_state', 'in_stock', 'seller_name',\n  'seller_id', 'product_type', 'image', 'is_sponsored', 'upc', 'model', 'position', 'query',\n  'total_results', 'source', 'scraped_at', 'watch_key',\n];\nconst NUMERIC_FIELDS = ['price', 'was_price', 'average_rating', 'review_count', 'position', 'total_results'];\nconst TRACKED_FIELDS = ['name', 'price', 'was_price', 'availability', 'seller_name', 'average_rating'];\nconst FIELD_LABELS = {\n  name: 'name', price: 'price', was_price: 'was price',\n  availability: 'availability', seller_name: 'seller', average_rating: 'rating',\n};\nconst snapshotOf = (row, key) => {\n  const snap = {};\n  for (const field of SNAPSHOT_FIELDS) {\n    if (field === 'watch_key') continue;\n    snap[field] = row[field] === undefined ? null : row[field];\n  }\n  snap.watch_key = clean(key) || clean(row.watch_key);\n  snap.first_seen = clean(row.first_seen) || clean(row.scraped_at);\n  snap.last_seen = clean(row.last_seen) || clean(row.scraped_at);\n  return snap;\n};\nconst emptyRowFromSnapshot = (snap) => {\n  const row = {};\n  for (const field of SNAPSHOT_FIELDS) {\n    if (field in snap) row[field] = snap[field];\n    else if (NUMERIC_FIELDS.includes(field)) row[field] = null;\n    else if (field === 'is_sponsored' || field === 'in_stock') row[field] = null;\n    else row[field] = '';\n  }\n  return row;\n};\nconst fieldValue = (field, row) => {\n  if (!row || typeof row !== 'object') return '';\n  const value = row[field];\n  if (value === null || value === undefined) return '';\n  if (typeof value === 'boolean') return value ? 'true' : 'false';\n  if (Array.isArray(value)) return value.map(clean).filter(Boolean).join(', ');\n  if (typeof value === 'number') return String(value);\n  return clean(value);\n};\n\nconst staticData = $getWorkflowStaticData('global');\nconst allScopes = staticData.walmartPriceSeen && typeof staticData.walmartPriceSeen === 'object' && !Array.isArray(staticData.walmartPriceSeen) ? staticData.walmartPriceSeen : {};\nconst previous = allScopes[watchKey] && typeof allScopes[watchKey] === 'object' && !Array.isArray(allScopes[watchKey]) ? allScopes[watchKey] : {};\nconst nextScope = { ...previous };\nconst changes = [];\nfor (const row of candidates) {\n  const itemId = row.item_id;\n  const scraped = clean(row.scraped_at) || scrapedAt;\n  const prev = previous[itemId];\n  if (!prev || typeof prev !== 'object') {\n    changes.push({ ...row, change_type: 'new', changed_fields: '', previous: {}, previous_availability: '', price_change_pct: null, first_seen: scraped, last_seen: scraped, watch_key: watchKey });\n    nextScope[itemId] = snapshotOf({ ...row, first_seen: scraped, last_seen: scraped }, watchKey);\n    continue;\n  }\n  const changed = [];\n  const previousValues = {};\n  for (const field of TRACKED_FIELDS) {\n    if (fieldValue(field, prev) !== fieldValue(field, row)) {\n      changed.push(field);\n      previousValues[field] = field in prev ? prev[field] : '';\n    }\n  }\n  const firstSeen = clean(prev.first_seen) || scraped;\n  if (!changed.length) {\n    const snap = snapshotOf(prev, watchKey);\n    snap.first_seen = firstSeen;\n    snap.last_seen = scraped;\n    nextScope[itemId] = snap;\n    continue;\n  }\n  const prevPrice = prev.price;\n  const currPrice = row.price;\n  const numericPrice = typeof prevPrice === 'number' && Number.isFinite(prevPrice) && typeof currPrice === 'number' && Number.isFinite(currPrice);\n  const priceChangePct = numericPrice && prevPrice !== 0 ? Math.round(((currPrice - prevPrice) / prevPrice * 100) * 100) / 100 : null;\n  let changeType = 'updated';\n  let dropPercent = null;\n  if (numericPrice) {\n    if (currPrice < prevPrice - 1e-9) {\n      changeType = 'price_drop';\n      dropPercent = prevPrice > 0 ? (prevPrice - currPrice) / prevPrice * 100 : 100;\n    } else if (currPrice > prevPrice + 1e-9) {\n      changeType = 'price_up';\n    }\n  }\n  if (changeType === 'updated') {\n    const prevStock = clean(prev.stock_state);\n    const currStock = clean(row.stock_state);\n    if (prevStock !== currStock) {\n      if (prevStock === 'in_stock' && currStock === 'out_of_stock') changeType = 'out_of_stock';\n      else if (prevStock === 'out_of_stock' && currStock === 'in_stock') changeType = 'back_in_stock';\n    }\n    if (changeType === 'updated' && fieldValue('seller_name', prev) !== fieldValue('seller_name', row)) changeType = 'seller_changed';\n  }\n  const suppressed = changeType === 'price_drop' && dropPercent !== null && dropPercent < minDropPercent - 1e-9;\n  const snap = snapshotOf(row, watchKey);\n  snap.first_seen = firstSeen;\n  snap.last_seen = scraped;\n  nextScope[itemId] = snap;\n  if (suppressed) continue;\n  changes.push({ ...row, change_type: changeType, changed_fields: changed.join(', '), previous: previousValues, previous_availability: clean(prev.availability), price_change_pct: priceChangePct, first_seen: firstSeen, last_seen: scraped, watch_key: watchKey });\n}\nif (rawCount > 0 && complete) {\n  for (const itemId of Object.keys(previous)) {\n    if (rawIds.has(itemId)) continue;\n    const prev = previous[itemId];\n    if (!prev || typeof prev !== 'object') continue;\n    const snap = snapshotOf(prev, watchKey);\n    const change = emptyRowFromSnapshot(snap);\n    Object.assign(change, { change_type: 'removed', changed_fields: '', previous: snap, previous_availability: clean(snap.availability), price_change_pct: null, first_seen: clean(prev.first_seen), last_seen: clean(prev.last_seen), watch_key: watchKey });\n    changes.push(change);\n    delete nextScope[itemId];\n  }\n}\nif (snapshotDays > 0) {\n  const cutoff = Date.parse(scrapedAt);\n  if (Number.isFinite(cutoff)) {\n    const cutoffMs = cutoff - snapshotDays * 86400000;\n    for (const itemId of Object.keys(nextScope)) {\n      const snap = nextScope[itemId];\n      if (!snap || typeof snap !== 'object') continue;\n      const lastSeen = Date.parse(clean(snap.last_seen));\n      if (Number.isFinite(lastSeen) && lastSeen < cutoffMs) delete nextScope[itemId];\n    }\n  }\n}\nstaticData.walmartPriceSeen = { ...allScopes, [watchKey]: nextScope };\nif (!changes.length) return [];\n\nconst ORDER = ['price_drop', 'back_in_stock', 'out_of_stock', 'new', 'price_up', 'seller_changed', 'updated', 'removed'];\nconst LABELS = {\n  price_drop: ['price drop', 'price drops'],\n  back_in_stock: ['back in stock', 'back in stock'],\n  out_of_stock: ['out of stock', 'out of stock'],\n  new: ['new product', 'new products'],\n  price_up: ['price increase', 'price increases'],\n  seller_changed: ['seller change', 'seller changes'],\n  updated: ['updated', 'updated'],\n  removed: ['removed', 'removed'],\n};\nconst DISPLAY = {\n  price_drop: 'price drop', back_in_stock: 'back in stock', out_of_stock: 'out of stock',\n  new: 'new', price_up: 'price increase', seller_changed: 'seller changed',\n  updated: 'updated', removed: 'removed',\n};\nchanges.sort((a, b) => ((ORDER.indexOf(a.change_type) < 0 ? 9 : ORDER.indexOf(a.change_type)) - (ORDER.indexOf(b.change_type) < 0 ? 9 : ORDER.indexOf(b.change_type)))\n  || cmpText(clean(a.name).toLowerCase(), clean(b.name).toLowerCase())\n  || cmpText(clean(a.item_id), clean(b.item_id)));\nconst counts = { price_drop: 0, back_in_stock: 0, out_of_stock: 0, new: 0, price_up: 0, seller_changed: 0, updated: 0, removed: 0 };\nfor (const change of changes) if (change.change_type in counts) counts[change.change_type] += 1;\nconst countLabel = (kind, count) => {\n  const pair = LABELS[kind] || [kind, kind];\n  return count + ' ' + (count === 1 ? pair[0] : pair[1]);\n};\nconst subjectParts = [];\nfor (const label of ORDER) if (counts[label]) subjectParts.push(countLabel(label, counts[label]));\nconst subject = subjectParts.length ? `Walmart price update: ${subjectParts.join(', ')}` : 'Walmart price watch: 0 changes';\nconst formatMoney = (value) => {\n  const number = numOrNull(value);\n  return number === null ? '(no price)' : '$' + number.toFixed(2);\n};\nconst formatNumber = (value) => String(Math.trunc(Number(value))).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ',');\nconst formatRating = (row) => {\n  const rating = numOrNull(row.average_rating);\n  const reviews = numOrNull(row.review_count);\n  if (rating !== null) {\n    let text = String(rating);\n    if (reviews !== null) text += ' (' + formatNumber(reviews) + (Math.trunc(reviews) === 1 ? ' review' : ' reviews') + ')';\n    return 'rating: ' + text;\n  }\n  if (reviews !== null) return 'reviews: ' + formatNumber(reviews);\n  return '';\n};\nconst formatMeta = (row) => {\n  const parts = [];\n  if (row.price !== null && row.price !== undefined) parts.push('price: ' + formatMoney(row.price));\n  if (row.was_price !== null && row.was_price !== undefined) parts.push('was price: ' + formatMoney(row.was_price));\n  const availability = clean(row.availability) || clean(row.stock_state);\n  if (availability) parts.push('availability: ' + availability);\n  const seller = clean(row.seller_name);\n  if (seller) parts.push('seller: ' + seller);\n  const rating = formatRating(row);\n  if (rating) parts.push(rating);\n  return parts.join(' | ');\n};\nconst formatPriceChange = (change, prev, pct) => {\n  let detail = 'price: ' + formatMoney(prev.price) + ' -> ' + formatMoney(change.price);\n  if (typeof pct === 'number' && Number.isFinite(pct)) detail += ' (' + (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%)';\n  return detail;\n};\nconst labelOf = (field) => FIELD_LABELS[field] || clean(field).replace(/_/g, ' ');\nconst lines = changes.map((change, index) => {\n  const kind = clean(change.change_type) || 'change';\n  const changed = clean(change.changed_fields).split(',').map((part) => part.trim()).filter(Boolean);\n  const prev = change.previous && typeof change.previous === 'object' ? change.previous : {};\n  const prevAvailability = clean(change.previous_availability);\n  const newAvailability = clean(change.availability);\n  const details = [];\n  if (kind === 'price_drop' || kind === 'price_up') {\n    details.push(formatPriceChange(change, prev, change.price_change_pct));\n    if (changed.includes('was_price')) details.push(`was price: ${formatMoney(prev.was_price)} -> ${formatMoney(change.was_price)}`);\n    if (changed.includes('availability')) details.push(`availability: ${prevAvailability || '(empty)'} -> ${newAvailability || '(empty)'}`);\n  } else if (kind === 'back_in_stock' || kind === 'out_of_stock') {\n    details.push(`availability: ${prevAvailability || '(empty)'} -> ${newAvailability || '(empty)'}`);\n    if (changed.includes('price')) details.push(formatPriceChange(change, prev, change.price_change_pct));\n  } else if (kind === 'seller_changed') {\n    details.push(`seller: ${fieldValue('seller_name', prev) || '(empty)'} -> ${fieldValue('seller_name', change) || '(empty)'}`);\n    if (changed.includes('price')) details.push(formatPriceChange(change, prev, change.price_change_pct));\n  } else if (kind === 'updated' && changed.length) {\n    details.push(changed.map((field) => `${labelOf(field)}: ${fieldValue(field, prev) || '(empty)'} -> ${fieldValue(field, change) || '(empty)'}`).join(' | '));\n  } else if (kind === 'removed') {\n    details.push('product missing from a complete run');\n  }\n  const title = clean(change.name) || `Item ${clean(change.item_id)}`;\n  const block = [`${index + 1}. ${title} (${DISPLAY[kind] || kind})`];\n  if (details.length) block.push(details.join(' | '));\n  const meta = formatMeta(kind === 'removed' ? prev : change);\n  if (meta) block.push(meta);\n  if (clean(change.item_url)) block.push(`Item: ${clean(change.item_url)}`);\n  return block.join('\\n');\n});\nconst stamp = scrapedAt || (() => {\n  const values = changes.map((change) => clean(change.last_seen) || clean(change.scraped_at)).filter(Boolean).sort();\n  return values.length ? values[values.length - 1] : '';\n})();\nconst footer = `Data from Walmart.com processed ${stamp || '(unknown)'}. Prices, stock and sellers are a snapshot at run time and vary by Walmart location.`;\nconst digest = `${subject}\\n\\n${lines.join('\\n\\n')}\\n\\n${footer}\\nPowered by https://apify.com/benthepythondev/walmart-scraper`;\nreturn [{ json: {\n  count: changes.length,\n  new_count: counts.new,\n  price_drop_count: counts.price_drop,\n  price_up_count: counts.price_up,\n  back_in_stock_count: counts.back_in_stock,\n  out_of_stock_count: counts.out_of_stock,\n  seller_changed_count: counts.seller_changed,\n  updated_count: counts.updated,\n  removed_count: counts.removed,\n  subject,\n  digest,\n  slackWebhookUrl: settings.slackWebhookUrl,\n  watch_key: watchKey,\n  complete,\n  max_items_per_search: maxItems,\n  changes,\n} }];\n"
+      }
+    },
+    {
+      "name": "Send Slack digest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.slackWebhookUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": {{ JSON.stringify($json.subject + '\\n\\n' + $json.digest) }}\n}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "name": "Split product rows",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        700,
+        120
+      ],
+      "parameters": {
+        "fieldToSplitOut": "changes",
+        "options": {}
+      }
+    },
+    {
+      "name": "Append to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        980,
+        120
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Walmart Price Watch"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Deliver the digest",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        660,
+        260
+      ],
+      "parameters": {
+        "width": 500,
+        "height": 190,
+        "content": "### 4. Deliver the digest\nReplace the Slack webhook URL in **Set watch settings** and the Google Sheet ID on **Append to Google Sheets**. Both destinations receive the same changed products; disable either node if you only need one. Each digest ends with the Walmart.com attribution, processed timestamp and snapshot note, followed by `Powered by https://apify.com/benthepythondev/walmart-scraper`."
+      }
+    }
+  ],
+  "connections": {
+    "Daily schedule": {
+      "main": [
+        [
+          {
+            "node": "Set watch settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set watch settings": {
+      "main": [
+        [
+          {
+            "node": "Run Walmart Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Walmart Scraper": {
+      "main": [
+        [
+          {
+            "node": "Compare price snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare price snapshot": {
+      "main": [
+        [
+          {
+            "node": "Send Slack digest",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split product rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split product rows": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "walmart-price-watch-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

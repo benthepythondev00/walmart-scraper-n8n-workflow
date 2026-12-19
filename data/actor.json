@@ -1,0 +1,42 @@
+{
+  "actor": "benthepythondev/walmart-scraper",
+  "actor_id": "ZxlYjdY6TEaSxkbJX",
+  "name": "walmart-scraper",
+  "title": "Walmart Scraper - Products, Prices, Reviews & Specs, No Login",
+  "description": "Scrape Walmart products by search term, category or link: name, brand, price, was price, rating, review count, availability, seller and position, plus optional full records with model, UPC, star counts, images, description, specifications and the first customer reviews. No browser, no login.",
+  "categories": [
+    "ECOMMERCE",
+    "MARKETING",
+    "AUTOMATION"
+  ],
+  "store_url": "https://apify.com/benthepythondev/walmart-scraper",
+  "markdown_url": "https://apify.com/benthepythondev/walmart-scraper.md",
+  "mcp_url": "https://mcp.apify.com/?tools=benthepythondev/walmart-scraper",
+  "pricing_events": [
+    {
+      "event": "apify-actor-start",
+      "price_usd": 5e-05,
+      "title": "Actor Start",
+      "is_one_time": false
+    },
+    {
+      "event": "apify-default-dataset-item",
+      "price_usd": 0.001,
+      "title": "Product",
+      "is_one_time": false
+    },
+    {
+      "event": "product-details",
+      "price_usd": 0.003,
+      "title": "Product details",
+      "is_one_time": false
+    }
+  ],
+  "upcoming_pricing": null,
+  "stats": {
+    "total_runs": 221,
+    "total_users": 2,
+    "monthly_users": 0
+  },
+  "generated_from": "https://api.apify.com/v2/acts/benthepythondev~walmart-scraper"
+}

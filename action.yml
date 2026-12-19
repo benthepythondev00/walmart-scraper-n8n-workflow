@@ -1,0 +1,143 @@
+name: Walmart Price Watch
+description: Run the Walmart Scraper Apify Actor and save changed products plus a plain-text digest for price drops, restocks, stock-outs, seller changes, new products and removals.
+author: benthepythondev
+branding:
+  icon: list
+  color: blue
+inputs:
+  apify_token:
+    description: Apify API token with permission to run Actors.
+    required: true
+  search_terms:
+    description: Comma or newline separated Walmart search terms passed to the Actor. Defaults to air fryer. Leave empty with category_urls or product_urls to watch links only.
+    required: false
+    default: air fryer
+  category_urls:
+    description: Optional comma or newline separated Walmart category links (walmart.com/browse/... or /cp/...).
+    required: false
+    default: ''
+  product_urls:
+    description: Optional comma or newline separated Walmart product links (walmart.com/ip/...) or item ids. Each is returned with its full record.
+    required: false
+    default: ''
+  sort:
+    description: Actor sort order, one of relevance, price-low, price-high, best-seller, rating or newest. Defaults to relevance.
+    required: false
+    default: relevance
+  min_price:
+    description: Minimum price in USD (integer, 0 disables the bound). Defaults to 0.
+    required: false
+    default: '0'
+  max_price:
+    description: Maximum price in USD (integer, 0 disables the bound). Defaults to 0.
+    required: false
+    default: '0'
+  max_items_per_search:
+    description: Maximum products per search or category (1 to 1000). Walmart shows at most 25 pages, about 1,000 products. Defaults to 25.
+    required: false
+    default: '25'
+  include_details:
+    description: Add full product records (model, UPC, images, description, specifications and first ten reviews). Charged at the product-details event rate. Defaults to false.
+    required: false
+    default: 'false'
+  min_drop_percent:
+    description: Hide price drops smaller than this percent while still updating the snapshot (0 to 100). Defaults to 0.
+    required: false
+    default: '0'
+  only_walmart_sold:
+    description: Keep only products sold by Walmart.com, dropping marketplace sellers. Defaults to false.
+    required: false
+    default: 'false'
+  exclude_sponsored:
+    description: Drop sponsored placements from the output and snapshot. Defaults to false.
+    required: false
+    default: 'false'
+  keyword_filter:
+    description: Optional comma-separated local include filter on item id, name, brand, seller, type, query, UPC and model. Case-insensitive.
+    required: false
+    default: ''
+  exclude_keyword:
+    description: Optional comma-separated local exclude filter on the same fields. Case-insensitive.
+    required: false
+    default: ''
+  snapshot_days:
+    description: Prune snapshot rows not seen for this many days (0 keeps them forever). Defaults to 30.
+    required: false
+    default: '30'
+  state_file:
+    description: JSON file storing seen product snapshots so later runs report only new or changed products. Leave empty to report every product as new.
+    required: false
+    default: walmart-state.json
+  output_path:
+    description: File path for the JSON array of changed product rows.
+    required: false
+    default: walmart-products.json
+  digest_path:
+    description: File path for the plain-text digest.
+    required: false
+    default: walmart-digest.txt
+outputs:
+  count:
+    description: Number of new, changed or removed product rows returned.
+    value: ${{ steps.run.outputs.count }}
+  new_count:
+    description: Number of products seen for the first time.
+    value: ${{ steps.run.outputs.new_count }}
+  price_drop_count:
+    description: Number of products whose price dropped.
+    value: ${{ steps.run.outputs.price_drop_count }}
+  price_up_count:
+    description: Number of products whose price increased.
+    value: ${{ steps.run.outputs.price_up_count }}
+  back_in_stock_count:
+    description: Number of products that moved from out of stock to in stock.
+    value: ${{ steps.run.outputs.back_in_stock_count }}
+  out_of_stock_count:
+    description: Number of products that moved from in stock to out of stock.
+    value: ${{ steps.run.outputs.out_of_stock_count }}
+  seller_changed_count:
+    description: Number of products whose seller changed.
+    value: ${{ steps.run.outputs.seller_changed_count }}
+  updated_count:
+    description: Number of products whose title, was price or rating changed.
+    value: ${{ steps.run.outputs.updated_count }}
+  removed_count:
+    description: Number of products missing from a complete search or category result.
+    value: ${{ steps.run.outputs.removed_count }}
+  digest:
+    description: Plain-text digest of the changed products, ready for Slack or email.
+    value: ${{ steps.run.outputs.digest }}
+  output_path:
+    description: Path of the written JSON file.
+    value: ${{ steps.run.outputs.output_path }}
+  digest_path:
+    description: Path of the written digest file.
+    value: ${{ steps.run.outputs.digest_path }}
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        APIFY_TOKEN: ${{ inputs.apify_token }}
+        WALMART_SEARCH_TERMS: ${{ inputs.search_terms }}
+        WALMART_CATEGORY_URLS: ${{ inputs.category_urls }}
+        WALMART_PRODUCT_URLS: ${{ inputs.product_urls }}
+        WALMART_SORT: ${{ inputs.sort }}
+        WALMART_MIN_PRICE: ${{ inputs.min_price }}
+        WALMART_MAX_PRICE: ${{ inputs.max_price }}
+        WALMART_MAX_ITEMS_PER_SEARCH: ${{ inputs.max_items_per_search }}
+        WALMART_INCLUDE_DETAILS: ${{ inputs.include_details }}
+        WALMART_MIN_DROP_PERCENT: ${{ inputs.min_drop_percent }}
+        WALMART_ONLY_WALMART_SOLD: ${{ inputs.only_walmart_sold }}
+        WALMART_EXCLUDE_SPONSORED: ${{ inputs.exclude_sponsored }}
+        WALMART_KEYWORD_FILTER: ${{ inputs.keyword_filter }}
+        WALMART_EXCLUDE_KEYWORD: ${{ inputs.exclude_keyword }}
+        WALMART_SNAPSHOT_DAYS: ${{ inputs.snapshot_days }}
+        WALMART_STATE_FILE: ${{ inputs.state_file }}
+      run: |
+        python3 "${{ github.action_path }}/scripts/run_walmart_watch.py" \
+          --output "${{ inputs.output_path }}" \
+          --digest-output "${{ inputs.digest_path }}" \
+          --state-file "${{ inputs.state_file }}" \
+          --github-output "$GITHUB_OUTPUT"

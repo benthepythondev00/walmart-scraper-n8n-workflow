@@ -1,0 +1,35 @@
+# Walmart Price Watch with n8n and GitHub Actions
+
+> Importable n8n workflow and composite GitHub Action that run the Walmart Scraper Apify Actor, normalize returned walmart.com products, keep a snapshot by `usItemId`, and send a digest of price drops, price increases, restocks, stock-outs, seller changes, new products, edits and removals to Slack with optional Google Sheets rows.
+
+## Key facts
+
+- Workflow file: `workflows/walmart-price-monitor.json`
+- Actor: https://apify.com/benthepythondev/walmart-scraper
+- Business: apify, publisher benthepythondev
+- Purpose: run the Walmart Scraper Actor on a schedule, filter returned products locally and alert on changes between runs
+- Outputs: item_id, item_url, name, brand, price, was_price, unit_price, price_range, average_rating, review_count, availability, stock_state, in_stock, seller_name, seller_id, product_type, image, is_sponsored, upc, model, position, query, total_results, source, scraped_at, watch_key, change_type, changed_fields, previous, previous_availability, price_change_pct, first_seen, last_seen
+- Change detection: snapshot keyed by `usItemId` under each watch scope in n8n workflow static data (`walmartPriceSeen`) or a JSON state file for the GitHub Action; `price_drop`, `price_up`, `back_in_stock`, `out_of_stock`, `seller_changed`, `new`, `updated` and `removed`; removals only on complete results where a search or category source returned fewer than `maxItemsPerSearch` rows and the run was not empty
+- Filters: local keyword include and exclude, only Walmart.com seller, exclude sponsored rows, minimum price-drop percent, snapshot retention days
+- Deliveries: Slack incoming webhook, Google Sheets append, or a JSON file and plain-text digest from the GitHub Action
+- Credentials: one Apify API token in a Header Auth credential. No Walmart login, database or LLM key.
+- Price: Apify pay-per-event billing on the Actor page. On 19 December 2026 the Store page listed the Actor from $0.85 per 1,000 products, and the Free plan event prices were $0.00005 per run start, $0.001 per saved product row and $0.003 per full product record. A 25-product search run without details costs about $0.025 and with full records about $0.10.
+- Coverage: walmart.com US only at Walmart's default location; the Actor takes search terms, category links and product links or item ids plus sort and price bounds; each search or category source covers at most 25 Walmart pages, about 1,000 products, and full records hold the first ten reviews. The Actor does not take a store or ZIP selector, does not read Walmart.ca, does not accept UPC or barcode search input and does not return seller offers or review rows past the first ten.
+- Data source and terms: Walmart.com public product pages read through the Apify Actor. Walmart's Terms of Use at https://corporate.walmart.com/terms-of-use restrict automated tools that navigate or search the site; read the terms before use. Data from Walmart.com is processed and modified by this workflow and stamped with `scraped_at`. This project is not affiliated with or endorsed by Walmart.
+
+## Files
+
+- [README.md](https://github.com/benthepythondev00/walmart-scraper-n8n-workflow/blob/main/README.md): setup, watch settings, outputs, change detection, cost, comparison, Walmart terms and FAQ
+- [walmart-price-monitor.json](https://github.com/benthepythondev00/walmart-scraper-n8n-workflow/blob/main/workflows/walmart-price-monitor.json): importable n8n workflow
+- [action.yml](https://github.com/benthepythondev00/walmart-scraper-n8n-workflow/blob/main/action.yml): composite GitHub Action
+- [run_walmart_watch.py](https://github.com/benthepythondev00/walmart-scraper-n8n-workflow/blob/main/scripts/run_walmart_watch.py): standard-library Python runner
+- [real-run.json](https://github.com/benthepythondev00/walmart-scraper-n8n-workflow/blob/main/examples/real-run.json): five real rows from the live Actor run on 19 December 2026
+
+## Links
+
+- Walmart Scraper Actor: https://apify.com/benthepythondev/walmart-scraper
+- Apify MCP tool URL: https://mcp.apify.com/?tools=benthepythondev/walmart-scraper
+- Apify Actor runs API: https://docs.apify.com/api/v2/act-runs-post
+- n8n HTTP Request node: https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest/
+- Walmart Terms of Use: https://corporate.walmart.com/terms-of-use
+- GitHub Action metadata syntax: https://docs.github.com/en/actions/sharing-automations/creating-actions/metadata-syntax-for-github-actions
